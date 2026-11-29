@@ -1,7 +1,7 @@
-use adw::prelude::*;
 use crate::log_window;
+use adw::prelude::*;
 use gtk;
-use parch_core::fonts::{self, FontCategory, FONT_PACKAGES, get_category_label};
+use parch_core::fonts::{self, get_category_label, FontCategory, FONT_PACKAGES};
 
 pub fn build_page(toast_overlay: &adw::ToastOverlay) -> adw::NavigationPage {
     let page = adw::NavigationPage::builder()
@@ -39,11 +39,8 @@ pub fn build_page(toast_overlay: &adw::ToastOverlay) -> adw::NavigationPage {
 
     content.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
 
-    let categories: Vec<FontCategory> = vec![
-        FontCategory::Ui,
-        FontCategory::Mono,
-        FontCategory::Nerd,
-    ];
+    let categories: Vec<FontCategory> =
+        vec![FontCategory::Ui, FontCategory::Mono, FontCategory::Nerd];
 
     for category in &categories {
         let group = adw::PreferencesGroup::builder()
