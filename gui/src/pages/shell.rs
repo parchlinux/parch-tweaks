@@ -1,5 +1,5 @@
-use adw::prelude::*;
 use crate::log_window;
+use adw::prelude::*;
 use gtk;
 use parch_core::shell;
 
@@ -34,7 +34,7 @@ pub fn build_page(toast_overlay: &adw::ToastOverlay) -> adw::NavigationPage {
 
     let current = shell::get_current_shell();
     let current_label = gtk::Label::builder()
-        .label(&format!(
+        .label(format!(
             "Current shell: {}",
             current.as_deref().unwrap_or("unknown")
         ))
@@ -98,7 +98,9 @@ pub fn build_page(toast_overlay: &adw::ToastOverlay) -> adw::NavigationPage {
         };
 
         let selected = selected_ref.borrow().clone();
-        let Some((ref name, ref cmd)) = selected else { return };
+        let Some((ref name, ref cmd)) = selected else {
+            return;
+        };
 
         let toast = toast_clone.clone();
         let label = current_label_clone.clone();
@@ -118,10 +120,7 @@ pub fn build_page(toast_overlay: &adw::ToastOverlay) -> adw::NavigationPage {
                         "--noconfirm".to_string(),
                     ],
                 ),
-                (
-                    "bash".to_string(),
-                    vec!["-c".to_string(), cmd_clone],
-                ),
+                ("bash".to_string(), vec!["-c".to_string(), cmd_clone]),
             ],
             move || {
                 toast.add_toast(adw::Toast::new(&format!("Installed {}", name_clone)));

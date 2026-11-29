@@ -1,5 +1,5 @@
-use adw::prelude::*;
 use crate::log_window;
+use adw::prelude::*;
 use gtk;
 use parch_core::editor;
 
@@ -34,7 +34,7 @@ pub fn build_page(toast_overlay: &adw::ToastOverlay) -> adw::NavigationPage {
 
     let current = editor::get_installed_editor();
     let current_label = gtk::Label::builder()
-        .label(&format!(
+        .label(format!(
             "Current editor: {}",
             current.as_deref().unwrap_or("None detected")
         ))
@@ -107,7 +107,16 @@ pub fn build_page(toast_overlay: &adw::ToastOverlay) -> adw::NavigationPage {
                     &parent,
                     vec![
                         ("rm".to_string(), vec!["-rf".to_string(), target]),
-                        ("git".to_string(), vec!["clone".to_string(), "--depth".to_string(), "1".to_string(), repo, target2]),
+                        (
+                            "git".to_string(),
+                            vec![
+                                "clone".to_string(),
+                                "--depth".to_string(),
+                                "1".to_string(),
+                                repo,
+                                target2,
+                            ],
+                        ),
                     ],
                     move || {
                         btn_ref2.set_visible(false);
@@ -194,7 +203,16 @@ pub fn build_page(toast_overlay: &adw::ToastOverlay) -> adw::NavigationPage {
                     &parent,
                     vec![
                         ("rm".to_string(), vec!["-rf".to_string(), target]),
-                        ("git".to_string(), vec!["clone".to_string(), "--depth".to_string(), "1".to_string(), repo, target2]),
+                        (
+                            "git".to_string(),
+                            vec![
+                                "clone".to_string(),
+                                "--depth".to_string(),
+                                "1".to_string(),
+                                repo,
+                                target2,
+                            ],
+                        ),
                     ],
                     move || {
                         btn_ref2.set_visible(false);

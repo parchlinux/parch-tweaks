@@ -41,7 +41,11 @@ pub fn open(title: &str, parent: &impl IsA<gtk::Window>) -> LogWindow {
     window.set_child(Some(&scrolled));
     window.present();
 
-    LogWindow { window, buffer, text_view }
+    LogWindow {
+        window,
+        buffer,
+        text_view,
+    }
 }
 
 pub fn run_commands<F>(
@@ -104,20 +108,16 @@ pub fn run_commands<F>(
             let err_thread = std::thread::spawn(move || {
                 if let Some(stderr) = stderr_handle {
                     let reader = BufReader::new(stderr);
-                    for line in reader.lines() {
-                        if let Ok(line) = line {
-                            let _ = tx_err.send(line + "\n");
-                        }
+                    for line in reader.lines().map_while(Result::ok) {
+                        let _ = tx_err.send(line + "\n");
                     }
                 }
             });
 
             if let Some(stdout) = stdout_handle {
                 let reader = BufReader::new(stdout);
-                for line in reader.lines() {
-                    if let Ok(line) = line {
-                        let _ = tx.send(line + "\n");
-                    }
+                for line in reader.lines().map_while(Result::ok) {
+                    let _ = tx.send(line + "\n");
                 }
             }
 

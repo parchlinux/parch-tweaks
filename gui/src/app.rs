@@ -80,24 +80,51 @@ impl AppWindow {
         let toast_ref = toast_overlay.clone();
 
         let page_data = vec![
-            ("face-smile-symbolic", "Emoji", "emoji", emoji::build_page(&toast_ref)),
-            ("system-software-install-symbolic", "AUR Helper", "aur", aur::build_page(&toast_ref)),
-            ("accessories-text-editor-symbolic", "Editors", "editors", editors::build_page(&toast_ref)),
-            ("font-color-symbolic", "Fonts", "fonts", fonts::build_page(&toast_ref)),
-            ("utilities-terminal-symbolic", "Shell", "shell", shell::build_page(&toast_ref)),
-            ("dialog-information-symbolic", "System Info", "system_info", system_info::build_page()),
+            (
+                "face-smile-symbolic",
+                "Emoji",
+                "emoji",
+                emoji::build_page(&toast_ref),
+            ),
+            (
+                "system-software-install-symbolic",
+                "AUR Helper",
+                "aur",
+                aur::build_page(&toast_ref),
+            ),
+            (
+                "accessories-text-editor-symbolic",
+                "Editors",
+                "editors",
+                editors::build_page(&toast_ref),
+            ),
+            (
+                "font-color-symbolic",
+                "Fonts",
+                "fonts",
+                fonts::build_page(&toast_ref),
+            ),
+            (
+                "utilities-terminal-symbolic",
+                "Shell",
+                "shell",
+                shell::build_page(&toast_ref),
+            ),
+            (
+                "dialog-information-symbolic",
+                "System Info",
+                "system_info",
+                system_info::build_page(),
+            ),
         ];
 
         for (i, (icon_name, label, tag, page)) in page_data.iter().enumerate() {
             stack.add_named(page, Some(tag));
 
-            let icon = gtk::Image::from_icon_name(*icon_name);
+            let icon = gtk::Image::from_icon_name(icon_name);
             icon.set_pixel_size(20);
 
-            let label_widget = gtk::Label::builder()
-                .label(*label)
-                .xalign(0.0)
-                .build();
+            let label_widget = gtk::Label::builder().label(*label).xalign(0.0).build();
 
             let box_ = gtk::Box::builder()
                 .spacing(12)

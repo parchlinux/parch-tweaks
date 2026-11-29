@@ -1,6 +1,6 @@
-pub mod emoji;
-pub mod editor;
 pub mod aur;
+pub mod editor;
+pub mod emoji;
 pub mod fonts;
 pub mod shell;
 pub mod system;

@@ -1,5 +1,5 @@
-use adw::prelude::*;
 use crate::log_window;
+use adw::prelude::*;
 use gtk;
 use parch_core::emoji;
 
@@ -34,7 +34,7 @@ pub fn build_page(toast_overlay: &adw::ToastOverlay) -> adw::NavigationPage {
 
     let current = emoji::get_installed_emoji();
     let current_label = gtk::Label::builder()
-        .label(&format!(
+        .label(format!(
             "Current: {}",
             current.as_deref().unwrap_or("None installed")
         ))

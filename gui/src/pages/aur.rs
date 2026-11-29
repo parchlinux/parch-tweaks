@@ -1,5 +1,5 @@
-use adw::prelude::*;
 use crate::log_window;
+use adw::prelude::*;
 use gtk;
 use parch_core::aur;
 
@@ -34,7 +34,7 @@ pub fn build_page(toast_overlay: &adw::ToastOverlay) -> adw::NavigationPage {
 
     let current = aur::get_installed_aur_helper();
     let current_label = gtk::Label::builder()
-        .label(&format!(
+        .label(format!(
             "Current: {}",
             current.as_deref().unwrap_or("None installed")
         ))
@@ -53,7 +53,11 @@ pub fn build_page(toast_overlay: &adw::ToastOverlay) -> adw::NavigationPage {
     for helper in aur::AUR_HELPERS {
         let row = adw::ActionRow::builder()
             .title(helper.name)
-            .subtitle(if helper.is_default { "Default for Parch Linux" } else { "" })
+            .subtitle(if helper.is_default {
+                "Default for Parch Linux"
+            } else {
+                ""
+            })
             .activatable(false)
             .build();
 
@@ -100,7 +104,9 @@ pub fn build_page(toast_overlay: &adw::ToastOverlay) -> adw::NavigationPage {
         let selected = selected_ref.borrow().clone();
         let Some(name) = selected else { return };
 
-        let Some(helper) = aur::AUR_HELPERS.iter().find(|h| h.name == name) else { return };
+        let Some(helper) = aur::AUR_HELPERS.iter().find(|h| h.name == name) else {
+            return;
+        };
 
         let current = aur::get_installed_aur_helper();
         let mut commands = Vec::new();
