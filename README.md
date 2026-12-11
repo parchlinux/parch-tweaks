@@ -1,19 +1,25 @@
 # Parch Linux Tweaks
 
-GUI configuration tool for Parch Linux. Manage emoji sets, AUR helpers, editor configs, fonts, and shell setups.
+GUI configuration tool for Parch Linux. Manage emoji sets, AUR helpers, editor
+configurations, fonts, shell setups, and the Parch MCP server for AI coding
+agents.
 
 ## Install
 
 ```bash
-sudo pacman -Sy parch-tweaks
+sudo pacman -S parch-tweaks
 ```
 
 ## Usage
 
 ```bash
-parch-tweaks  # GUI
-ptt           # CLI
+parch-tweaks
 ```
+
+The AI Agents page can install `parch-mcp` (once it is in the repositories),
+enable it for Codex, Claude Code, Antigravity, and OpenCode, and show the exact
+configuration for each one. Sample files are installed to
+`/usr/share/parch-tweaks/mcp/`.
 
 ## Building
 
@@ -26,3 +32,7 @@ cargo build --release
 ```bash
 makepkg -si
 ```
+
+## License
+
+AGPL-3.0-or-later. See `LICENSE`.

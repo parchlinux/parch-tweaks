@@ -2,7 +2,10 @@ pub mod aur;
 pub mod editor;
 pub mod emoji;
 pub mod fonts;
+pub mod mcp;
+pub mod packages;
 pub mod shell;
+pub mod state;
 pub mod system;
 
 use anyhow::{Context, Result};
@@ -18,24 +21,6 @@ pub fn run_command(program: &str, args: &[&str]) -> Result<String> {
         Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
     } else {
         let stderr = String::from_utf8_lossy(&output.stderr);
-        Err(anyhow::anyhow!("command failed: {}", stderr))
+        Err(anyhow::anyhow!("command failed: {}", stderr.trim()))
     }
-}
-
-pub async fn run_pkexec(args: &[&str]) -> Result<String> {
-    let args: Vec<String> = args.iter().map(|s| s.to_string()).collect();
-    tokio::task::spawn_blocking(move || {
-        let output = Command::new("pkexec")
-            .args(&args)
-            .output()
-            .context("failed to execute pkexec")?;
-
-        if output.status.success() {
-            Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
-        } else {
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            Err(anyhow::anyhow!("pkexec failed: {}", stderr))
-        }
-    })
-    .await?
 }

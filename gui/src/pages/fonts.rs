@@ -1,43 +1,16 @@
-use crate::log_window;
+use crate::log_window::{self, Step};
 use adw::prelude::*;
 use gtk;
 use parch_core::fonts::{self, get_category_label, FontCategory, FONT_PACKAGES};
 
-pub fn build_page(toast_overlay: &adw::ToastOverlay) -> adw::NavigationPage {
-    let page = adw::NavigationPage::builder()
+pub fn build_page(toast_overlay: &adw::ToastOverlay) -> adw::PreferencesPage {
+    let page = adw::PreferencesPage::new();
+
+    let intro = adw::PreferencesGroup::builder()
         .title("Fonts")
-        .tag("fonts")
+        .description("Install fonts from the configured repositories.")
         .build();
-
-    let scrolled = gtk::ScrolledWindow::builder()
-        .vexpand(true)
-        .hscrollbar_policy(gtk::PolicyType::Never)
-        .build();
-
-    let content = gtk::Box::builder()
-        .orientation(gtk::Orientation::Vertical)
-        .spacing(12)
-        .margin_top(24)
-        .margin_bottom(24)
-        .margin_start(24)
-        .margin_end(24)
-        .build();
-
-    let title = gtk::Label::builder()
-        .label("<big>Font Manager</big>")
-        .use_markup(true)
-        .halign(gtk::Align::Start)
-        .build();
-    content.append(&title);
-
-    let desc = gtk::Label::builder()
-        .label("Install and manage fonts for Parch Linux")
-        .halign(gtk::Align::Start)
-        .build();
-    desc.add_css_class("dim-label");
-    content.append(&desc);
-
-    content.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
+    page.add(&intro);
 
     let categories: Vec<FontCategory> =
         vec![FontCategory::Ui, FontCategory::Mono, FontCategory::Nerd];
@@ -52,15 +25,13 @@ pub fn build_page(toast_overlay: &adw::ToastOverlay) -> adw::NavigationPage {
                 continue;
             }
 
-            let installed = fonts::is_installed(font.package);
-
             let row = adw::ActionRow::builder()
                 .title(font.name)
                 .subtitle(font.description)
                 .activatable(false)
                 .build();
 
-            if installed {
+            if fonts::is_installed(font.package) {
                 let check = gtk::Image::from_icon_name("object-select-symbolic");
                 check.add_css_class("success");
                 row.add_suffix(&check);
@@ -80,9 +51,8 @@ pub fn build_page(toast_overlay: &adw::ToastOverlay) -> adw::NavigationPage {
                 let font_name = font.name.to_string();
 
                 install_btn.connect_clicked(move |_| {
-                    let parent = match btn_ref.root().and_downcast::<gtk::Window>() {
-                        Some(w) => w,
-                        None => return,
+                    let Some(parent) = btn_ref.root().and_downcast::<gtk::Window>() else {
+                        return;
                     };
 
                     let toast = toast_clone.clone();
@@ -90,24 +60,33 @@ pub fn build_page(toast_overlay: &adw::ToastOverlay) -> adw::NavigationPage {
                     let row_clone = row_ref.clone();
                     let btn_clone = btn_ref.clone();
 
-                    log_window::run_commands(
-                        &format!("Installing {}...", font_name),
+                    log_window::run(
+                        &format!("Installing {font_name}"),
                         &parent,
-                        vec![(
-                            "pkexec".to_string(),
-                            vec![
-                                "pacman".to_string(),
-                                "-Sy".to_string(),
+                        vec![Step::Run {
+                            program: "pkexec".into(),
+                            args: vec![
+                                "pacman".into(),
+                                "-S".into(),
+                                "--needed".into(),
+                                "--noconfirm".into(),
                                 font_package.clone(),
-                                "--noconfirm".to_string(),
                             ],
-                        )],
-                        move || {
-                            row_clone.remove(&btn_clone);
-                            let check = gtk::Image::from_icon_name("object-select-symbolic");
-                            check.add_css_class("success");
-                            row_clone.add_suffix(&check);
-                            toast.add_toast(adw::Toast::new(&format!("Installed {}", name_clone)));
+                        }],
+                        Vec::new(),
+                        move |ok| {
+                            if ok {
+                                btn_clone.set_visible(false);
+                                let check = gtk::Image::from_icon_name("object-select-symbolic");
+                                check.add_css_class("success");
+                                row_clone.add_suffix(&check);
+                                toast
+                                    .add_toast(adw::Toast::new(&format!("Installed {name_clone}")));
+                            } else {
+                                toast.add_toast(adw::Toast::new(&format!(
+                                    "Could not install {name_clone}, see the log"
+                                )));
+                            }
                         },
                     );
                 });
@@ -116,10 +95,8 @@ pub fn build_page(toast_overlay: &adw::ToastOverlay) -> adw::NavigationPage {
             group.add(&row);
         }
 
-        content.append(&group);
+        page.add(&group);
     }
 
-    scrolled.set_child(Some(&content));
-    page.set_child(Some(&scrolled));
     page
 }

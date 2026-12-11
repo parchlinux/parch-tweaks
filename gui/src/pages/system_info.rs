@@ -1,54 +1,16 @@
 use adw::prelude::*;
 use gtk;
-use parch_core::system;
+use parch_core::{packages, system};
 use std::process::Command;
 
-fn is_installed(binary: &str) -> bool {
-    Command::new("which")
-        .arg(binary)
-        .output()
-        .map(|o| o.status.success())
-        .unwrap_or(false)
-}
-
-pub fn build_page() -> adw::NavigationPage {
-    let page = adw::NavigationPage::builder()
-        .title("System Info")
-        .tag("system_info")
-        .build();
-
-    let content = gtk::Box::builder()
-        .orientation(gtk::Orientation::Vertical)
-        .spacing(12)
-        .margin_top(24)
-        .margin_bottom(24)
-        .margin_start(24)
-        .margin_end(24)
-        .build();
-
-    let title = gtk::Label::builder()
-        .label("<big>System Information</big>")
-        .use_markup(true)
-        .halign(gtk::Align::Start)
-        .build();
-    content.append(&title);
-
-    let desc = gtk::Label::builder()
-        .label("System details and quick links")
-        .halign(gtk::Align::Start)
-        .build();
-    desc.add_css_class("dim-label");
-    content.append(&desc);
-
-    content.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
+pub fn build_page() -> adw::PreferencesPage {
+    let page = adw::PreferencesPage::new();
 
     let info = system::get_system_info();
 
-    let group = adw::PreferencesGroup::builder()
-        .title("System Details")
-        .build();
+    let system_group = adw::PreferencesGroup::builder().title("System").build();
 
-    let rows = [
+    let mut rows: Vec<(&str, String)> = vec![
         ("Operating System", info.os_name),
         ("Version", info.os_version),
         ("Kernel", info.kernel),
@@ -62,6 +24,9 @@ pub fn build_page() -> adw::NavigationPage {
             info.aur_helper.unwrap_or_else(|| "None".to_string()),
         ),
     ];
+    if !info.variant.is_empty() {
+        rows.insert(2, ("Variant", info.variant));
+    }
 
     for (label, value) in &rows {
         let row = adw::ActionRow::builder()
@@ -69,60 +34,43 @@ pub fn build_page() -> adw::NavigationPage {
             .subtitle(value.as_str())
             .activatable(false)
             .build();
-        group.add(&row);
+        system_group.add(&row);
     }
+    page.add(&system_group);
 
-    content.append(&group);
-
-    let links_group = adw::PreferencesGroup::builder()
-        .title("Related Tools")
+    let tools_group = adw::PreferencesGroup::builder()
+        .title("Parch tools")
         .build();
 
     let tools = [
-        (
-            "Driver Manager",
-            "parch-driver-manager",
-            "parch-driver-manager",
-        ),
-        (
-            "Kernel Manager",
-            "parch-kernel-manager",
-            "parch-kernel-manager",
-        ),
-        ("Mirror Manager", "mirrorman", "mirrorman"),
-        ("Graphical Store", "shelly-ui", "Shelly"),
+        ("Driver Manager", "parch-driver-manager"),
+        ("Kernel Manager", "parch-kernel-manager"),
+        ("Mirror Manager", "mirrorman"),
     ];
 
-    for (name, binary, display_name) in &tools {
-        let installed = is_installed(binary);
+    for (name, binary) in &tools {
+        let path = packages::binary_path(binary);
 
-        let row = if installed {
+        let row = if path.is_some() {
             adw::ActionRow::builder()
                 .title(*name)
-                .subtitle(format!("Launch {}", display_name))
+                .subtitle("Open")
                 .activatable(true)
                 .build()
         } else {
             adw::ActionRow::builder()
                 .title(*name)
-                .subtitle(format!(
-                    "{} not found — install it with pacman",
-                    display_name
-                ))
+                .subtitle("Not installed")
                 .activatable(false)
                 .build()
         };
 
-        if installed {
+        if let Some(path) = path {
             let arrow = gtk::Image::from_icon_name("go-next-symbolic");
             row.add_suffix(&arrow);
 
-            let cmd = binary.to_string();
             row.connect_activated(move |_| {
-                let cmd = cmd.clone();
-                std::thread::spawn(move || {
-                    let _ = Command::new(&cmd).spawn();
-                });
+                let _ = Command::new(&path).spawn();
             });
         } else {
             let warning = gtk::Image::from_icon_name("dialog-warning-symbolic");
@@ -130,10 +78,9 @@ pub fn build_page() -> adw::NavigationPage {
             row.add_suffix(&warning);
         }
 
-        links_group.add(&row);
+        tools_group.add(&row);
     }
 
-    content.append(&links_group);
-    page.set_child(Some(&content));
+    page.add(&tools_group);
     page
 }

@@ -2,7 +2,7 @@ use adw::prelude::*;
 use adw::subclass::prelude::*;
 use gtk::{self, glib};
 
-use crate::pages::{aur, editors, emoji, fonts, shell, system_info};
+use crate::pages::{aur, editors, emoji, fonts, mcp, shell, system_info};
 
 pub fn build_ui(app: &adw::Application) {
     let window = AppWindow::new(app);
@@ -40,123 +40,172 @@ impl AppWindow {
         let win: Self = glib::Object::builder()
             .property("application", app)
             .property("title", "Parch Linux Tweaks")
-            .property("default-width", 900)
-            .property("default-height", 600)
+            .property("default-width", 980)
+            .property("default-height", 720)
             .build();
 
-        let menu_btn = gtk::MenuButton::builder()
-            .icon_name("open-menu-symbolic")
-            .tooltip_text("Menu")
+        let quit_action = gtk::gio::ActionEntry::builder("quit")
+            .activate(|app: &adw::Application, _, _| app.quit())
+            .build();
+        app.add_action_entries([quit_action]);
+        app.set_accels_for_action("app.quit", &["<Primary>q"]);
+
+        let title_widget = adw::WindowTitle::new("Parch Tweaks", "");
+        let header = adw::HeaderBar::builder()
+            .title_widget(&title_widget)
             .build();
 
         let menu = gtk::gio::Menu::new();
-        let about_item = gtk::gio::MenuItem::new(Some("About"), Some("app.about"));
-        menu.append_item(&about_item);
-
-        let popover = gtk::PopoverMenu::from_model(Some(&menu));
-        menu_btn.set_popover(Some(&popover));
-
-        let header = adw::HeaderBar::builder()
-            .title_widget(&gtk::Label::new(Some("Parch Linux Tweaks")))
+        menu.append_item(&gtk::gio::MenuItem::new(
+            Some("About Parch Tweaks"),
+            Some("app.about"),
+        ));
+        menu.append_item(&gtk::gio::MenuItem::new(Some("Quit"), Some("app.quit")));
+        let menu_btn = gtk::MenuButton::builder()
+            .icon_name("open-menu-symbolic")
+            .tooltip_text("Main Menu")
+            .menu_model(&menu)
             .build();
-
         header.pack_end(&menu_btn);
 
         let toast_overlay = adw::ToastOverlay::new();
+        toast_overlay.set_vexpand(true);
 
-        let split_view = adw::NavigationSplitView::builder()
-            .min_sidebar_width(180.0)
-            .max_sidebar_width(260.0)
+        let split = adw::NavigationSplitView::builder()
+            .min_sidebar_width(200.0)
+            .max_sidebar_width(280.0)
+            .sidebar_width_fraction(0.22)
             .build();
+        split.set_vexpand(true);
+        split.set_hexpand(true);
+
+        let toggle = gtk::ToggleButton::builder()
+            .icon_name("sidebar-show-symbolic")
+            .tooltip_text("Toggle Sidebar")
+            .build();
+        toggle.add_css_class("flat");
+        header.pack_start(&toggle);
+        toggle.set_visible(split.is_collapsed());
+        split
+            .bind_property("show-content", &toggle, "active")
+            .transform_to(|_, show_content: bool| Some(!show_content))
+            .transform_from(|_, active: bool| Some(!active))
+            .flags(glib::BindingFlags::BIDIRECTIONAL | glib::BindingFlags::SYNC_CREATE)
+            .build();
+        let toggle_ref = toggle.clone();
+        split.connect_collapsed_notify(move |split| {
+            toggle_ref.set_visible(split.is_collapsed());
+        });
 
         let sidebar = gtk::ListBox::builder()
             .css_classes(["navigation-sidebar"])
+            .selection_mode(gtk::SelectionMode::Browse)
+            .build();
+        let sidebar_scrolled = gtk::ScrolledWindow::builder()
+            .child(&sidebar)
+            .vexpand(true)
+            .hscrollbar_policy(gtk::PolicyType::Never)
             .build();
 
         let stack = gtk::Stack::new();
         stack.set_transition_type(gtk::StackTransitionType::Crossfade);
-        stack.set_transition_duration(200);
-
-        let toast_ref = toast_overlay.clone();
+        stack.set_transition_duration(180);
+        stack.set_vexpand(true);
+        stack.set_hexpand(true);
 
         let page_data = vec![
             (
                 "face-smile-symbolic",
                 "Emoji",
                 "emoji",
-                emoji::build_page(&toast_ref),
+                "Emoji",
+                emoji::build_page(&toast_overlay),
             ),
             (
                 "system-software-install-symbolic",
                 "AUR Helper",
                 "aur",
-                aur::build_page(&toast_ref),
+                "AUR Helper",
+                aur::build_page(&toast_overlay),
             ),
             (
                 "accessories-text-editor-symbolic",
                 "Editors",
                 "editors",
-                editors::build_page(&toast_ref),
+                "Editor Configurations",
+                editors::build_page(&toast_overlay),
             ),
             (
-                "font-color-symbolic",
+                "preferences-desktop-font-symbolic",
                 "Fonts",
                 "fonts",
-                fonts::build_page(&toast_ref),
+                "Fonts",
+                fonts::build_page(&toast_overlay),
             ),
             (
                 "utilities-terminal-symbolic",
                 "Shell",
                 "shell",
-                shell::build_page(&toast_ref),
+                "Shell",
+                shell::build_page(&toast_overlay),
+            ),
+            (
+                "system-run-symbolic",
+                "AI Agents",
+                "mcp",
+                "AI Coding Agents",
+                mcp::build_page(&toast_overlay),
             ),
             (
                 "dialog-information-symbolic",
                 "System Info",
                 "system_info",
+                "System Information",
                 system_info::build_page(),
             ),
         ];
 
-        for (i, (icon_name, label, tag, page)) in page_data.iter().enumerate() {
+        for (index, (icon_name, label, tag, _title, page)) in page_data.iter().enumerate() {
             stack.add_named(page, Some(tag));
 
             let icon = gtk::Image::from_icon_name(icon_name);
-            icon.set_pixel_size(20);
+            icon.set_pixel_size(16);
 
-            let label_widget = gtk::Label::builder().label(*label).xalign(0.0).build();
+            let text = gtk::Label::builder().label(*label).xalign(0.0).build();
 
-            let box_ = gtk::Box::builder()
+            let row_box = gtk::Box::builder()
                 .spacing(12)
-                .margin_top(6)
-                .margin_bottom(6)
+                .margin_top(8)
+                .margin_bottom(8)
                 .margin_start(12)
                 .margin_end(12)
                 .build();
-            box_.append(&icon);
-            box_.append(&label_widget);
+            row_box.append(&icon);
+            row_box.append(&text);
 
             let row = gtk::ListBoxRow::builder()
-                .child(&box_)
+                .child(&row_box)
                 .activatable(true)
                 .build();
-
             sidebar.append(&row);
 
-            if i == 0 {
+            if index == 0 {
                 sidebar.select_row(Some(&row));
             }
         }
 
-        let stack_ref = stack.clone();
-        let split_ref = split_view.clone();
-        let page_data_clone = page_data.clone();
+        title_widget.set_subtitle(page_data[0].3);
 
-        sidebar.connect_row_activated(move |listbox, row| {
-            listbox.select_row(Some(row));
-            let idx = row.index() as usize;
-            if let Some((_, _, tag, _)) = page_data_clone.get(idx) {
+        let stack_ref = stack.clone();
+        let split_ref = split.clone();
+        let title_ref = title_widget.clone();
+        let page_data_ref = page_data.clone();
+        sidebar.connect_row_activated(move |list, row| {
+            list.select_row(Some(row));
+            let index = row.index() as usize;
+            if let Some((_, _, tag, page_title, _)) = page_data_ref.get(index) {
                 stack_ref.set_visible_child_name(tag);
+                title_ref.set_subtitle(page_title);
                 if split_ref.is_collapsed() {
                     split_ref.set_show_content(true);
                 }
@@ -164,25 +213,24 @@ impl AppWindow {
         });
 
         let sidebar_page = adw::NavigationPage::builder()
-            .title("")
-            .child(&sidebar)
+            .title("Parch Tweaks")
+            .child(&sidebar_scrolled)
             .build();
-
         let content_page = adw::NavigationPage::builder()
             .title("")
             .child(&stack)
             .build();
 
-        split_view.set_sidebar(Some(&sidebar_page));
-        split_view.set_content(Some(&content_page));
+        split.set_sidebar(Some(&sidebar_page));
+        split.set_content(Some(&content_page));
 
-        toast_overlay.set_child(Some(&split_view));
+        let toolbar = adw::ToolbarView::new();
+        toolbar.set_vexpand(true);
+        toolbar.add_top_bar(&header);
+        toolbar.set_content(Some(&split));
 
-        let outer_box = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        outer_box.append(&header);
-        outer_box.append(&toast_overlay);
-
-        win.set_content(Some(&outer_box));
+        toast_overlay.set_child(Some(&toolbar));
+        win.set_content(Some(&toast_overlay));
         win
     }
 }

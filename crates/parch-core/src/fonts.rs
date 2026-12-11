@@ -1,5 +1,3 @@
-use anyhow::Result;
-
 #[derive(Debug, Clone)]
 pub struct FontPackage {
     pub name: &'static str,
@@ -13,7 +11,6 @@ pub enum FontCategory {
     Ui,
     Mono,
     Nerd,
-    Other,
 }
 
 pub const FONT_PACKAGES: &[FontPackage] = &[
@@ -62,12 +59,7 @@ pub const FONT_PACKAGES: &[FontPackage] = &[
 ];
 
 pub fn is_installed(package: &str) -> bool {
-    crate::run_command("pacman", &["-Qi", package]).is_ok()
-}
-
-pub async fn install_font(package: &str) -> Result<()> {
-    crate::run_pkexec(&["pacman", "-Sy", package, "--noconfirm"]).await?;
-    Ok(())
+    crate::packages::is_installed(package)
 }
 
 pub fn get_category_label(cat: &FontCategory) -> &'static str {
@@ -75,6 +67,5 @@ pub fn get_category_label(cat: &FontCategory) -> &'static str {
         FontCategory::Ui => "UI Fonts",
         FontCategory::Mono => "Monospace Fonts",
         FontCategory::Nerd => "Nerd Fonts",
-        FontCategory::Other => "Other",
     }
 }

@@ -1,0 +1,3 @@
+[mcp_servers.parch-linux]
+command = "/usr/bin/parch-ops-server"
+args = []

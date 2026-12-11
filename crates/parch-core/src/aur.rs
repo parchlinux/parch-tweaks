@@ -1,5 +1,3 @@
-use anyhow::Result;
-
 #[derive(Debug, Clone)]
 pub struct AurHelper {
     pub name: &'static str,
@@ -20,23 +18,14 @@ pub const AUR_HELPERS: &[AurHelper] = &[
     },
 ];
 
-pub fn get_installed_aur_helper() -> Option<String> {
-    for helper in AUR_HELPERS {
-        if crate::run_command("which", &[helper.name]).is_ok() {
-            return Some(helper.name.to_string());
-        }
-    }
-    None
+pub fn installed_helpers() -> Vec<&'static str> {
+    AUR_HELPERS
+        .iter()
+        .filter(|helper| crate::packages::binary_exists(helper.name))
+        .map(|helper| helper.name)
+        .collect()
 }
 
-pub async fn switch_aur_helper(target: &AurHelper) -> Result<()> {
-    let installed = get_installed_aur_helper();
-    if let Some(ref current) = installed {
-        if current == target.name {
-            return Ok(());
-        }
-        let _ = crate::run_pkexec(&["pacman", "-Rds", current, "--noconfirm"]).await;
-    }
-    crate::run_pkexec(&["pacman", "-Sy", target.package, "--noconfirm"]).await?;
-    Ok(())
+pub fn get_installed_aur_helper() -> Option<String> {
+    installed_helpers().first().map(|name| name.to_string())
 }

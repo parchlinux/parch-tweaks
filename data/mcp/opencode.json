@@ -1,0 +1,10 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "parch-linux": {
+      "type": "local",
+      "command": ["/usr/bin/parch-ops-server"],
+      "enabled": true
+    }
+  }
+}

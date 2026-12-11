@@ -1,5 +1,3 @@
-use anyhow::Result;
-
 #[derive(Debug, Clone)]
 pub struct EmojiSet {
     pub name: &'static str,
@@ -28,30 +26,18 @@ pub const EMOJI_SETS: &[EmojiSet] = &[
         package: "parch-emoji-ios-mikhak",
         description: "iOS emoji with Mikhak font variant",
     },
-    EmojiSet {
-        name: "Fluent",
-        package: "fluent-emojies",
-        description: "Microsoft Fluent-style emoji",
-    },
 ];
 
 pub fn get_installed_emoji() -> Option<String> {
-    for set in EMOJI_SETS {
-        if crate::run_command("pacman", &["-Qi", set.package]).is_ok() {
-            return Some(set.package.to_string());
-        }
-    }
-    None
+    EMOJI_SETS
+        .iter()
+        .find(|set| crate::packages::is_installed(set.package))
+        .map(|set| set.package.to_string())
 }
 
-pub async fn install_emoji(package: &str) -> Result<()> {
-    let installed = get_installed_emoji();
-    if let Some(ref old) = installed {
-        if old == package {
-            return Ok(());
-        }
-        let _ = crate::run_pkexec(&["pacman", "-Rds", old, "--noconfirm"]).await;
-    }
-    crate::run_pkexec(&["pacman", "-Sy", package, "--noconfirm"]).await?;
-    Ok(())
+pub fn installed_name() -> Option<&'static str> {
+    EMOJI_SETS
+        .iter()
+        .find(|set| crate::packages::is_installed(set.package))
+        .map(|set| set.name)
 }

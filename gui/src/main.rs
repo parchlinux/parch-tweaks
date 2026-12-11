@@ -1,13 +1,13 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 mod app;
+mod confirm;
 mod log_window;
 mod pages;
 
 use adw::prelude::*;
 
 fn main() {
-    let rt = tokio::runtime::Runtime::new().expect("failed to create Tokio runtime");
-    let _guard = rt.enter();
-
     let app = adw::Application::builder()
         .application_id("org.parchlinux.parch-tweaks")
         .build();
@@ -22,10 +22,10 @@ fn main() {
                     .application_name("Parch Linux Tweaks")
                     .application_icon("parch-tweaks")
                     .developer_name("Parch Linux")
-                    .version("0.1.0")
+                    .version(env!("CARGO_PKG_VERSION"))
                     .developers(vec!["Parch Linux Team"])
                     .copyright("© 2026 Parch Linux")
-                    .license_type(gtk::License::Gpl30)
+                    .license_type(gtk::License::Agpl30)
                     .website("https://parchlinux.com")
                     .issue_url("https://github.com/parchlinux/parch-tweaks/issues")
                     .build();

@@ -1,54 +1,23 @@
-use crate::log_window;
+use crate::confirm;
+use crate::log_window::{self, Step};
 use adw::prelude::*;
 use gtk;
 use parch_core::aur;
 
-pub fn build_page(toast_overlay: &adw::ToastOverlay) -> adw::NavigationPage {
-    let page = adw::NavigationPage::builder()
-        .title("AUR Helper")
-        .tag("aur")
-        .build();
-
-    let content = gtk::Box::builder()
-        .orientation(gtk::Orientation::Vertical)
-        .spacing(12)
-        .margin_top(24)
-        .margin_bottom(24)
-        .margin_start(24)
-        .margin_end(24)
-        .build();
-
-    let title = gtk::Label::builder()
-        .label("<big>AUR Helper</big>")
-        .use_markup(true)
-        .halign(gtk::Align::Start)
-        .build();
-    content.append(&title);
-
-    let desc = gtk::Label::builder()
-        .label("Choose your preferred AUR helper for Parch Linux")
-        .halign(gtk::Align::Start)
-        .build();
-    desc.add_css_class("dim-label");
-    content.append(&desc);
-
-    let current = aur::get_installed_aur_helper();
-    let current_label = gtk::Label::builder()
-        .label(format!(
-            "Current: {}",
-            current.as_deref().unwrap_or("None installed")
-        ))
-        .halign(gtk::Align::Start)
-        .build();
-    content.append(&current_label);
-
-    content.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
+pub fn build_page(toast_overlay: &adw::ToastOverlay) -> adw::PreferencesPage {
+    let page = adw::PreferencesPage::new();
 
     let group = adw::PreferencesGroup::builder()
-        .title("Available AUR Helpers")
+        .title("AUR helpers")
+        .description("Install an AUR helper. Existing helpers are kept.")
         .build();
 
-    let selected_ref = std::cell::RefCell::new(current.clone());
+    let current_row = adw::ActionRow::builder()
+        .title("Installed")
+        .subtitle(installed_text())
+        .activatable(false)
+        .build();
+    group.add(&current_row);
 
     for helper in aur::AUR_HELPERS {
         let row = adw::ActionRow::builder()
@@ -61,97 +30,96 @@ pub fn build_page(toast_overlay: &adw::ToastOverlay) -> adw::NavigationPage {
             .activatable(false)
             .build();
 
-        let radio = gtk::CheckButton::builder()
-            .active(current.as_deref() == Some(helper.name))
-            .valign(gtk::Align::Center)
-            .build();
+        let installed_helper = aur::installed_helpers().contains(&helper.name);
 
-        row.add_suffix(&radio);
+        if installed_helper {
+            let check = gtk::Image::from_icon_name("object-select-symbolic");
+            check.add_css_class("success");
+            row.add_suffix(&check);
+        } else {
+            let install_btn = gtk::Button::builder()
+                .label("Install")
+                .valign(gtk::Align::Center)
+                .css_classes(["suggested-action"])
+                .build();
+            row.add_suffix(&install_btn);
 
-        let helper_name = helper.name.to_string();
-        let selected_clone = selected_ref.clone();
+            let btn_ref = install_btn.clone();
+            let row_ref = row.clone();
+            let toast_clone = toast_overlay.clone();
+            let current_row_clone = current_row.clone();
+            let name = helper.name.to_string();
+            let package = helper.package.to_string();
 
-        radio.connect_toggled(move |is_active| {
-            if is_active.is_active() {
-                *selected_clone.borrow_mut() = Some(helper_name.clone());
-            }
-        });
+            install_btn.connect_clicked(move |_| {
+                let Some(parent) = btn_ref.root().and_downcast::<gtk::Window>() else {
+                    return;
+                };
+                let toast = toast_clone.clone();
+                let current_row = current_row_clone.clone();
+                let name = name.clone();
+                let package = package.clone();
+                let row = row_ref.clone();
+                let button = btn_ref.clone();
+                let action_parent = parent.clone();
+
+                confirm::confirm(
+                    &parent,
+                    &format!("Install {name}?"),
+                    "The package is installed from the configured repositories.",
+                    move || {
+                        let toast = toast.clone();
+                        let current_row = current_row.clone();
+                        let name = name.clone();
+                        let row = row.clone();
+                        let button = button.clone();
+                        log_window::run(
+                            &format!("Installing {name}"),
+                            &action_parent,
+                            vec![Step::Run {
+                                program: "pkexec".into(),
+                                args: vec![
+                                    "pacman".into(),
+                                    "-S".into(),
+                                    "--needed".into(),
+                                    "--noconfirm".into(),
+                                    package.clone(),
+                                ],
+                            }],
+                            Vec::new(),
+                            move |ok| {
+                                if ok {
+                                    button.set_visible(false);
+                                    let check =
+                                        gtk::Image::from_icon_name("object-select-symbolic");
+                                    check.add_css_class("success");
+                                    row.add_suffix(&check);
+                                    current_row.set_subtitle(&installed_text());
+                                    toast.add_toast(adw::Toast::new(&format!("Installed {name}")));
+                                } else {
+                                    toast.add_toast(adw::Toast::new(&format!(
+                                        "Could not install {name}, see the log"
+                                    )));
+                                }
+                            },
+                        );
+                    },
+                );
+            });
+        }
 
         group.add(&row);
     }
 
-    content.append(&group);
-
-    content.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
-
-    let apply_btn = gtk::Button::builder()
-        .label("Switch AUR Helper")
-        .css_classes(["suggested-action", "pill"])
-        .halign(gtk::Align::End)
-        .margin_top(12)
-        .build();
-
-    let btn_ref = apply_btn.clone();
-    let toast_clone = toast_overlay.clone();
-    let current_label_clone = current_label.clone();
-
-    apply_btn.connect_clicked(move |_| {
-        let parent = match btn_ref.root().and_downcast::<gtk::Window>() {
-            Some(w) => w,
-            None => return,
-        };
-
-        let selected = selected_ref.borrow().clone();
-        let Some(name) = selected else { return };
-
-        let Some(helper) = aur::AUR_HELPERS.iter().find(|h| h.name == name) else {
-            return;
-        };
-
-        let current = aur::get_installed_aur_helper();
-        let mut commands = Vec::new();
-
-        if let Some(ref current_name) = current {
-            if current_name == &name {
-                return;
-            }
-            commands.push((
-                "pkexec".to_string(),
-                vec![
-                    "pacman".to_string(),
-                    "-Rds".to_string(),
-                    current_name.clone(),
-                    "--noconfirm".to_string(),
-                ],
-            ));
-        }
-
-        commands.push((
-            "pkexec".to_string(),
-            vec![
-                "pacman".to_string(),
-                "-Sy".to_string(),
-                helper.package.to_string(),
-                "--noconfirm".to_string(),
-            ],
-        ));
-
-        let toast = toast_clone.clone();
-        let label = current_label_clone.clone();
-        let name_display = name.clone();
-
-        log_window::run_commands(
-            &format!("Switching to {}...", name),
-            &parent,
-            commands,
-            move || {
-                toast.add_toast(adw::Toast::new(&format!("Switched to {}", name_display)));
-                label.set_text(&format!("Current: {}", name_display));
-            },
-        );
-    });
-
-    content.append(&apply_btn);
-    page.set_child(Some(&content));
+    page.add(&group);
     page
+}
+
+fn installed_text() -> String {
+    let helpers = aur::installed_helpers();
+    if helpers.is_empty() {
+        "None".to_string()
+    } else {
+        helpers.join(", ")
+    }
 }
