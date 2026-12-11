@@ -15,7 +15,10 @@ pub fn save_installed_config(config_name: &str) -> Result<()> {
 
 pub fn get_installed_config() -> Option<String> {
     let path = state_dir().join("installed_config.txt");
-    std::fs::read_to_string(path).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
+    std::fs::read_to_string(path)
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
 }
 
 #[derive(Debug, Clone)]
@@ -105,9 +108,7 @@ pub fn install_neovim_config(_name: &str, repo: &str) -> Result<()> {
 
     let _ = std::fs::remove_dir_all(&target);
 
-    crate::run_command("git", &[
-        "clone", "--depth", "1", repo, &target,
-    ])?;
+    crate::run_command("git", &["clone", "--depth", "1", repo, &target])?;
 
     Ok(())
 }
@@ -122,9 +123,7 @@ pub fn install_emacs_config(name: &str, repo: &str) -> Result<()> {
 
     let _ = std::fs::remove_dir_all(&target);
 
-    crate::run_command("git", &[
-        "clone", "--depth", "1", repo, &target,
-    ])?;
+    crate::run_command("git", &["clone", "--depth", "1", repo, &target])?;
 
     Ok(())
 }

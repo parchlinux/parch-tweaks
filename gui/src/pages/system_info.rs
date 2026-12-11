@@ -53,8 +53,14 @@ pub fn build_page() -> adw::NavigationPage {
         ("Version", info.os_version),
         ("Kernel", info.kernel),
         ("Shell", info.shell),
-        ("Emoji Set", info.emoji_set.unwrap_or_else(|| "None".to_string())),
-        ("AUR Helper", info.aur_helper.unwrap_or_else(|| "None".to_string())),
+        (
+            "Emoji Set",
+            info.emoji_set.unwrap_or_else(|| "None".to_string()),
+        ),
+        (
+            "AUR Helper",
+            info.aur_helper.unwrap_or_else(|| "None".to_string()),
+        ),
     ];
 
     for (label, value) in &rows {
@@ -73,8 +79,16 @@ pub fn build_page() -> adw::NavigationPage {
         .build();
 
     let tools = [
-        ("Driver Manager", "parch-driver-manager", "parch-driver-manager"),
-        ("Kernel Manager", "parch-kernel-manager", "parch-kernel-manager"),
+        (
+            "Driver Manager",
+            "parch-driver-manager",
+            "parch-driver-manager",
+        ),
+        (
+            "Kernel Manager",
+            "parch-kernel-manager",
+            "parch-kernel-manager",
+        ),
         ("Mirror Manager", "mirrorman", "mirrorman"),
         ("Graphical Store", "shelly-ui", "Shelly"),
     ];
@@ -91,7 +105,10 @@ pub fn build_page() -> adw::NavigationPage {
         } else {
             adw::ActionRow::builder()
                 .title(*name)
-                .subtitle(format!("{} not found — install it with pacman", display_name))
+                .subtitle(format!(
+                    "{} not found — install it with pacman",
+                    display_name
+                ))
                 .activatable(false)
                 .build()
         };
